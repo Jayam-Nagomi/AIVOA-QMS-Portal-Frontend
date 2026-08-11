@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { type RootState, type AppDispatch } from '../store';
-import { fetchComplaints, fetchComplaintsCount } from '../store/complaintSlice';
+import { fetchComplaints, fetchComplaintsCount, deleteComplaint } from '../store/complaintSlice';
 import { 
   Eye, 
   ChevronLeft, 
   ChevronRight, 
   FileText, 
-  RefreshCw 
+  RefreshCw,
+  Trash2
 } from 'lucide-react';
 
 interface ComplaintsListProps {
@@ -31,14 +32,30 @@ const ComplaintsList: React.FC<ComplaintsListProps> = ({ onBackToForm, onViewDet
 
   useEffect(() => {
     dispatch(fetchComplaints({ page, limit }));
-  }, [dispatch, page]);
+  }, [dispatch, page, totalComplaints]);
 
   const handleRefresh = () => {
     dispatch(fetchComplaintsCount());
     dispatch(fetchComplaints({ page, limit }));
   };
 
+  const handleDelete = async (id: number) => {
+    if (window.confirm('Are you sure you want to delete this complaint? This action cannot be undone.')) {
+      try {
+        await dispatch(deleteComplaint(id)).unwrap();
+      } catch (err) {
+        console.error('Failed to delete complaint:', err);
+      }
+    }
+  };
+
   const totalPages = Math.ceil(totalComplaints / limit) || 1;
+
+  useEffect(() => {
+    if (page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [page, totalPages]);
 
   const handlePrevPage = () => {
     if (page > 1) setPage(page - 1);
@@ -137,16 +154,28 @@ const ComplaintsList: React.FC<ComplaintsListProps> = ({ onBackToForm, onViewDet
                   </td>
                   <td>{formatDate(item.created_at)}</td>
                   <td>
-                    <button 
-                      className="btn-view-details"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onViewDetails(item);
-                      }}
-                      title="View details"
-                    >
-                      <Eye size={16} />
-                    </button>
+                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      <button 
+                        className="btn-view-details"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onViewDetails(item);
+                        }}
+                        title="View details"
+                      >
+                        <Eye size={16} />
+                      </button>
+                      <button 
+                        className="btn-action-delete"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDelete(item.id);
+                        }}
+                        title="Delete complaint"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

@@ -184,6 +184,50 @@ export const fetchComplaintsCount = createAsyncThunk(
   }
 );
 
+export const deleteComplaint = createAsyncThunk(
+  'complaint/delete',
+  async (complaintId: number) => {
+    const response = await fetch(`/api/complaints/${complaintId}`, {
+      method: 'DELETE',
+    });
+    if (!response.ok) {
+      throw new Error('Failed to delete complaint');
+    }
+    return complaintId;
+  }
+);
+
+export const extractComplaintFromFile = createAsyncThunk(
+  'complaint/extractFromFile',
+  async (file: File, { dispatch }) => {
+    // Simulate gradual progress bar up to 90%
+    dispatch(setExtractionProgress(10));
+    const interval = setInterval(() => {
+      dispatch(incrementProgress());
+    }, 150);
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await fetch('/api/extract-file', {
+        method: 'POST',
+        body: formData,
+      });
+      clearInterval(interval);
+      if (!response.ok) {
+        throw new Error('Failed to extract data from file');
+      }
+      const data = await response.json();
+      dispatch(setExtractionProgress(100));
+      return { data, fileName: file.name };
+    } catch (err: any) {
+      clearInterval(interval);
+      throw err;
+    }
+  }
+);
+
 const complaintSlice = createSlice({
   name: 'complaint',
   initialState,
@@ -253,6 +297,39 @@ const complaintSlice = createSlice({
           content: `Sorry, there was an error extracting details: ${action.error.message}`
         });
       })
+      // Data extraction from file
+      .addCase(extractComplaintFromFile.pending, (state) => {
+        state.isExtracting = true;
+        state.error = null;
+      })
+      .addCase(extractComplaintFromFile.fulfilled, (state, action) => {
+        state.isExtracting = false;
+        const extracted = action.payload.data.extracted_data;
+        // Map extracted fields, replacing empty ones with existing/defaults
+        Object.keys(state.form).forEach((key) => {
+          const val = extracted[key];
+          if (val !== undefined && val !== null) {
+            state.form[key as keyof ComplaintState['form']] = val;
+          }
+        });
+        state.copilotChat.push({
+          role: 'user',
+          content: `Uploaded document: ${action.payload.fileName}`
+        });
+        state.copilotChat.push({
+          role: 'assistant',
+          content: action.payload.data.explanation || 'I have extracted the fields and populated the form for you.'
+        });
+      })
+      .addCase(extractComplaintFromFile.rejected, (state, action) => {
+        state.isExtracting = false;
+        state.extractionProgress = 0;
+        state.error = action.error.message || 'Extraction failed';
+        state.copilotChat.push({
+          role: 'assistant',
+          content: `Sorry, there was an error extracting details from document: ${action.error.message}`
+        });
+      })
       // Save complaint
       .addCase(saveComplaint.pending, (state) => {
         state.loading = true;
@@ -279,6 +356,19 @@ const complaintSlice = createSlice({
       // Fetch complaints count
       .addCase(fetchComplaintsCount.fulfilled, (state, action) => {
         state.totalComplaints = action.payload;
+      })
+      // Delete complaint
+      .addCase(deleteComplaint.pending, (state) => {
+        state.loading = true;
+      })
+      .addCase(deleteComplaint.fulfilled, (state, action) => {
+        state.loading = false;
+        state.complaintList = state.complaintList.filter(c => c.id !== action.payload);
+        state.totalComplaints = Math.max(0, state.totalComplaints - 1);
+      })
+      .addCase(deleteComplaint.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.error.message || 'Failed to delete complaint';
       })
       // Send chat message
       .addCase(sendChatMessage.pending, (state, action) => {

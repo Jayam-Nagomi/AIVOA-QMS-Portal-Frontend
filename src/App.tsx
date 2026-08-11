@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { useSelector } from 'react-redux';
-import { type RootState } from './store';
-import { Pill, Sun, Moon, FileText, Plus, X, ShieldCheck, Calendar } from 'lucide-react';
+import { useSelector, useDispatch } from 'react-redux';
+import { type RootState, type AppDispatch } from './store';
+import { deleteComplaint } from './store/complaintSlice';
+import { Pill, Sun, Moon, FileText, Plus, X, ShieldCheck, Calendar, Trash2 } from 'lucide-react';
 import LogComplaintForm from './components/LogComplaintForm';
 import ComplaintsList from './components/ComplaintsList';
 
@@ -9,6 +10,19 @@ function App() {
   const backendConnected = useSelector((state: RootState) => state.complaint.backendConnected);
   const [view, setView] = useState<'form' | 'list'>('form');
   const [selectedComplaint, setSelectedComplaint] = useState<any | null>(null);
+  
+  const dispatch = useDispatch<AppDispatch>();
+
+  const handleDelete = async (id: number) => {
+    if (window.confirm('Are you sure you want to delete this complaint? This action cannot be undone.')) {
+      try {
+        await dispatch(deleteComplaint(id)).unwrap();
+        setSelectedComplaint(null);
+      } catch (err) {
+        console.error('Failed to delete complaint:', err);
+      }
+    }
+  };
   
   // Detect system preference as initial state
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -227,7 +241,15 @@ function App() {
               </div>
             </div>
             
-            <div className="modal-footer">
+            <div className="modal-footer" style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+              <button 
+                className="btn btn-danger" 
+                onClick={() => handleDelete(selectedComplaint.id)}
+                style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+              >
+                <Trash2 size={16} />
+                Delete Complaint
+              </button>
               <button className="btn btn-secondary" onClick={() => setSelectedComplaint(null)}>
                 Close
               </button>

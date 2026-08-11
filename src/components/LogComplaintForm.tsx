@@ -3,25 +3,23 @@ import { useDispatch, useSelector } from 'react-redux';
 import {
   Sparkles,
   UploadCloud,
-  FileText,
   Send,
   RefreshCw,
   Save,
   AlertCircle,
   Calendar,
   CheckCircle2,
-  HelpCircle,
   BrainCircuit,
-  Plus,
   User,
-  ShieldCheck
+  ShieldCheck,
+  Paperclip,
+  X
 } from 'lucide-react';
 import { type RootState, type AppDispatch } from '../store';
 import {
   updateFormField,
   resetForm,
-  addChatMessage,
-  extractComplaintData,
+  extractComplaintFromFile,
   saveComplaint,
   checkBackendHealth,
   sendChatMessage
@@ -34,20 +32,16 @@ const LogComplaintForm: React.FC = () => {
 
   // Select values from store
   const form = useSelector((state: RootState) => state.complaint.form);
-  const backendConnected = useSelector((state: RootState) => state.complaint.backendConnected);
   const extractionProgress = useSelector((state: RootState) => state.complaint.extractionProgress);
   const isExtracting = useSelector((state: RootState) => state.complaint.isExtracting);
   const copilotChat = useSelector((state: RootState) => state.complaint.copilotChat);
-  const error = useSelector((state: RootState) => state.complaint.error);
   const loading = useSelector((state: RootState) => state.complaint.loading);
   const isTyping = useSelector((state: RootState) => state.complaint.isTyping);
 
   // Local state
   const [chatInput, setChatInput] = useState('');
-  const [isPasteModalOpen, setIsPasteModalOpen] = useState(false);
-  const [pastedText, setPastedText] = useState('');
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [dragActive, setDragActive] = useState(false);
-  const [isAttachmentMenuOpen, setIsAttachmentMenuOpen] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
   // Auto scroll to bottom of chat
@@ -97,26 +91,8 @@ const LogComplaintForm: React.FC = () => {
   };
 
   const handleFileProcessing = async (file: File) => {
-    // Read local file as text for extraction
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      const text = e.target?.result as string;
-      if (text) {
-        dispatch(addChatMessage({ role: 'user', content: `Uploaded document: ${file.name}` }));
-        dispatch(extractComplaintData(text));
-      }
-    };
-    reader.readAsText(file);
-  };
-
-  // Paste Text handler
-  const handlePasteSubmit = () => {
-    if (pastedText.trim()) {
-      dispatch(addChatMessage({ role: 'user', content: `Pasted complaint text: "${pastedText.slice(0, 100)}..."` }));
-      dispatch(extractComplaintData(pastedText));
-      setIsPasteModalOpen(false);
-      setPastedText('');
-    }
+    dispatch(extractComplaintFromFile(file));
+    setIsUploadModalOpen(false);
   };
 
   // Chat message submit handler
@@ -454,61 +430,14 @@ const LogComplaintForm: React.FC = () => {
           </div>
 
           <form onSubmit={handleChatSubmit} className="copilot-input-container" style={{ position: 'relative' }}>
-            {/* Attachment Menu Backdrop */}
-            {isAttachmentMenuOpen && (
-              <div 
-                className="attachment-menu-backdrop" 
-                onClick={() => setIsAttachmentMenuOpen(false)}
-              />
-            )}
-
-            {/* Attachment Menu Popup */}
-            {isAttachmentMenuOpen && (
-              <div className="attachment-menu-popup animate-fade-in">
-                <button
-                  type="button"
-                  className="attachment-menu-item"
-                  onClick={() => {
-                    fileInputRef.current?.click();
-                    setIsAttachmentMenuOpen(false);
-                  }}
-                >
-                  <UploadCloud size={16} />
-                  <span>Upload Document</span>
-                </button>
-                <button
-                  type="button"
-                  className="attachment-menu-item"
-                  onClick={() => {
-                    setIsPasteModalOpen(true);
-                    setIsAttachmentMenuOpen(false);
-                  }}
-                >
-                  <FileText size={16} />
-                  <span>Paste Complaint Text</span>
-                </button>
-              </div>
-            )}
-
-            {/* Plus Icon Trigger Button */}
+            {/* Paperclip attachment button */}
             <button
               type="button"
-              className="btn btn-secondary"
-              onClick={() => setIsAttachmentMenuOpen(prev => !prev)}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                padding: '0.25rem',
-                marginRight: '0.5rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--gray-500)',
-                cursor: 'pointer'
-              }}
-              title="Add attachment or paste text"
+              className="btn-copilot-attach"
+              onClick={() => setIsUploadModalOpen(true)}
+              title="Upload complaint document"
             >
-              <Plus size={20} />
+              <Paperclip size={20} />
             </button>
 
             <input
@@ -516,7 +445,7 @@ const LogComplaintForm: React.FC = () => {
               ref={fileInputRef}
               style={{ display: 'none' }}
               onChange={handleFileChange}
-              accept=".pdf,.docx,.txt,.eml"
+              accept=".pdf,.docx,.txt,.eml,.png,.jpg,.jpeg,.webp"
             />
 
             <input
@@ -537,32 +466,54 @@ const LogComplaintForm: React.FC = () => {
         </p>
       </div>
 
-      {/* Paste Modal */}
-      {isPasteModalOpen && (
-        <div className="textarea-dialog-backdrop">
-          <div className="textarea-dialog animate-fade-in">
-            <h3>Paste Complaint Text or Email</h3>
-            <textarea
-              placeholder="Paste raw text here... e.g. Customer reported that Batch #9871 of Product X showed discoloration..."
-              value={pastedText}
-              onChange={(e) => setPastedText(e.target.value)}
-              id="paste-textarea"
-            />
-            <div className="textarea-dialog-actions">
-              <button
+      {/* Upload Document Modal */}
+      {isUploadModalOpen && (
+        <div className="upload-modal-backdrop" onClick={() => setIsUploadModalOpen(false)}>
+          <div className="upload-modal-content animate-slide-up" onClick={(e) => e.stopPropagation()}>
+            <div className="upload-modal-header">
+              <h3>Upload Complaint Document</h3>
+              <button 
                 type="button"
-                className="btn btn-secondary"
-                onClick={() => setIsPasteModalOpen(false)}
+                className="upload-modal-close-btn" 
+                onClick={() => setIsUploadModalOpen(false)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            
+            <div className="upload-modal-body">
+              <div 
+                className={`drop-zone ${dragActive ? 'active' : ''}`}
+                onDragEnter={handleDrag}
+                onDragOver={handleDrag}
+                onDragLeave={handleDrag}
+                onDrop={handleDrop}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <UploadCloud size={48} className="drop-zone-icon" />
+                <p className="drop-zone-main-text">
+                  Drag and drop your file here, or <span className="drop-zone-browse">browse</span>
+                </p>
+                <p className="drop-zone-sub-text">
+                  Supports PDF, DOCX, TXT, EML, PNG, JPG, JPEG, WEBP
+                </p>
+              </div>
+            </div>
+            
+            <div className="upload-modal-footer">
+              <button 
+                type="button"
+                className="btn btn-secondary" 
+                onClick={() => setIsUploadModalOpen(false)}
               >
                 Cancel
               </button>
-              <button
+              <button 
                 type="button"
-                className="btn btn-primary"
-                onClick={handlePasteSubmit}
-                id="submit-pasted-text-btn"
+                className="btn btn-primary" 
+                onClick={() => fileInputRef.current?.click()}
               >
-                Analyze & Extract
+                Browse Files
               </button>
             </div>
           </div>
