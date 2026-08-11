@@ -340,10 +340,6 @@ const complaintSlice = createSlice({
         state.totalComplaints += 1;
         state.form = { ...initialFormState };
         state.extractionProgress = 0;
-        state.copilotChat.push({
-          role: 'assistant',
-          content: `Complaint saved successfully with ID #${action.payload.id} and status: Pending Triage.`
-        });
       })
       .addCase(saveComplaint.rejected, (state, action) => {
         state.loading = false;
