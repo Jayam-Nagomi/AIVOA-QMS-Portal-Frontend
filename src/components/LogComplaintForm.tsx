@@ -247,7 +247,6 @@ const LogComplaintForm: React.FC = () => {
                   value={form.quantity_affected}
                   onChange={(e) => handleInputChange('quantity_affected', e.target.value)}
                 />
-                <span className="input-unit">kg</span>
               </div>
             </div>
           </div>
@@ -256,7 +255,7 @@ const LogComplaintForm: React.FC = () => {
         {/* Section 3: Complaint Details */}
         <div className="form-section">
           <h2 className="section-title">3. Complaint Details</h2>
-          
+
           <div className="form-group">
             <label htmlFor="complaint_type">Complaint Type</label>
             <div className="input-wrapper">
@@ -281,21 +280,21 @@ const LogComplaintForm: React.FC = () => {
                 className={!form.detailed_description ? "awaiting-ai" : ""}
                 value={form.detailed_description}
                 onChange={(e) => handleInputChange('detailed_description', e.target.value)}
-                />
-              </div>
+              />
             </div>
           </div>
+        </div>
 
         {/* Section 4: AI Copilot Risk Assessment */}
         <div className="form-section">
           <h2 className="section-title">4. Initial Risk Assessment</h2>
-          
+
           <div className="ai-copilot-assessment-card">
             <div className="ai-copilot-card-header">
               <ShieldCheck className="ai-copilot-shield-icon" size={18} />
               <h3>AI copilot risk assessment</h3>
             </div>
-            
+
             <div className="ai-copilot-card-grid">
               <div className="form-group">
                 <label htmlFor="initial_severity">Severity (Suggested)</label>
@@ -377,7 +376,7 @@ const LogComplaintForm: React.FC = () => {
         </div>
 
         {/* AI Copilot Chat panel with Drag-and-Drop capability */}
-        <div 
+        <div
           className={`copilot-section ${dragActive ? 'drag-active' : ''}`}
           onDragEnter={handleDrag}
           onDragOver={handleDrag}
@@ -386,7 +385,7 @@ const LogComplaintForm: React.FC = () => {
           id="copilot-section-wrapper"
         >
           <div className="copilot-label">AI Assistant</div>
-          
+
           {/* Extraction Progress (Only visible when extracting) */}
           {isExtracting && (
             <div className="progress-container animate-fade-in" id="progress-container" style={{ margin: '1rem', borderStyle: 'dashed' }}>
@@ -472,17 +471,17 @@ const LogComplaintForm: React.FC = () => {
           <div className="upload-modal-content animate-slide-up" onClick={(e) => e.stopPropagation()}>
             <div className="upload-modal-header">
               <h3>Upload Complaint Document</h3>
-              <button 
+              <button
                 type="button"
-                className="upload-modal-close-btn" 
+                className="upload-modal-close-btn"
                 onClick={() => setIsUploadModalOpen(false)}
               >
                 <X size={18} />
               </button>
             </div>
-            
+
             <div className="upload-modal-body">
-              <div 
+              <div
                 className={`drop-zone ${dragActive ? 'active' : ''}`}
                 onDragEnter={handleDrag}
                 onDragOver={handleDrag}
@@ -499,18 +498,18 @@ const LogComplaintForm: React.FC = () => {
                 </p>
               </div>
             </div>
-            
+
             <div className="upload-modal-footer">
-              <button 
+              <button
                 type="button"
-                className="btn btn-secondary" 
+                className="btn btn-secondary"
                 onClick={() => setIsUploadModalOpen(false)}
               >
                 Cancel
               </button>
-              <button 
+              <button
                 type="button"
-                className="btn btn-primary" 
+                className="btn btn-primary"
                 onClick={() => fileInputRef.current?.click()}
               >
                 Browse Files
